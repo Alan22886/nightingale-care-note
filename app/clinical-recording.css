@@ -34,8 +34,7 @@
   color: var(--ink);
 }
 
-.recording-heading span,
-.recording-editor-actions span {
+.recording-heading span {
   color: #526278;
   font-size: 13px;
 }
@@ -72,6 +71,7 @@
 .recording-card .record-controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .recording-editor label { font-size: 15px; font-weight: 650; }
 .recording-editor-actions, .recording-draft > div { justify-content: space-between; flex-wrap: wrap; }
+.recording-editor-actions { justify-content: flex-end; }
 .recording-draft { border-left: 4px solid #29716c; }
 .recording-draft p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
 .recording-error { margin: 0; padding: 11px 13px; border-radius: 8px; color: #8b221b; background: #fff0ed; }
@@ -167,19 +167,75 @@
 .app-settings-section { padding-top: 13px; margin-top: 13px; border-top: 1px solid var(--line); }
 .app-settings-section h3 { margin: 0 0 8px; font-size: 14px; }
 .app-settings-roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-.app-settings-roles button { display: grid; justify-items: start; gap: 2px; text-align: left; }
-.app-settings-roles button span { font-size: 12px; font-weight: 400; }
+.app-settings-roles button {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 4px;
+  height: auto;
+  min-height: 58px;
+  padding: 8px 10px;
+  text-align: left;
+  line-height: 1.25;
+}
+.app-settings-roles button span { font-size: 12px; font-weight: 400; overflow-wrap: anywhere; }
 .app-settings-roles button[aria-pressed="true"] { background: #e9effb; border-color: #7a99d2; }
 .header-actions .consult-record-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 10px 15px;
+  gap: 6px;
   white-space: nowrap;
 }
-.consult-record-button svg { flex: none; }
+.consult-record-button svg { flex: none; width: 16px; height: 16px; color: #b52f32; }
+.consult-record-button[data-activity="recording"] { color: #a22c2c; border-color: #eac3c3; background: #fff5f5; }
+.floating-record-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: #b52f32; }
+.floating-consultation {
+  position: fixed;
+  z-index: 55;
+  top: 76px;
+  right: 22px;
+  display: flex;
+  flex-direction: column;
+  width: min(500px, calc(100vw - 16px));
+  height: min(540px, calc(100dvh - 16px));
+  background: #fafcfe;
+  border: 1px solid #c8d5e3;
+  border-radius: 12px;
+  box-shadow: 0 12px 38px #15315026;
+  overflow: hidden;
+}
+.floating-consultation[hidden] { display: none; }
+.floating-consultation-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+.floating-consultation-handle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.floating-consultation-handle:active { cursor: grabbing; }
+.floating-consultation-handle svg { color: #687b92; }
+.floating-consultation-fold { width: 36px; padding: 0; font-size: 19px; }
+.floating-consultation-body { overflow: auto; overscroll-behavior: contain; padding: 12px; }
 .consult-note-status {
   padding: 2px 7px;
   border-radius: 5px;
@@ -248,5 +304,6 @@
 }
 
 @media (max-width: 420px) {
+  .floating-consultation { right: 12px; width: min(350px, calc(100vw - 24px)); height: min(510px, calc(100dvh - 16px)); }
   .recording-editor-actions .primary-button { width: 100%; }
 }

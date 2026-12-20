@@ -48,7 +48,7 @@ The family-profile flow is a clearly labelled synthetic consent prototype. It is
 
 ## Consultation recording
 
-In the clinician workspace, open **Record consult** to start, pause, resume, or stop a microphone recording. Use HTTPS or localhost and grant microphone permission. Recordings are limited to two minutes and 4 MB. You can play back or discard the clip locally.
+In the clinician workspace, open **Record consultation** to start, pause, resume, or stop a microphone recording. Use HTTPS or localhost and grant microphone permission. You can play back the clip before sending it.
 
 The send icon transcribes the recording with `gpt-transcribe` and appends it to **Consultation notes**. You can also type or paste notes directly. **Generate visit draft** uses `gpt-6.1-terra` by default. The prompt separates patient-reported history, observations, and agreed follow-up, while preserving doses, dates, denials, and uncertainty. Selected identifiers are redacted before draft generation. Audio is sent as recorded.
 

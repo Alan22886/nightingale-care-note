@@ -49,7 +49,7 @@ export async function POST(request: Request) {
       throw new ApiError(400, 'Invalid patient.');
     }
     if (Number(request.headers.get('content-length')) > 4_100_000) {
-      throw new ApiError(413, 'Recording is too large.');
+      throw new ApiError(413, 'This input could not be sent in one request.');
     }
     const { data: patient } = await supabase.from('patients').select('full_name')
       .eq('id', patientId).eq('clinic_id', profile.clinicId).maybeSingle();
@@ -64,8 +64,11 @@ export async function POST(request: Request) {
       const form = await request.formData().catch(() => null);
       const audio = form?.get('audio');
       const extension = audio instanceof File ? audioTypes[audio.type.split(';')[0]] : undefined;
-      if (!(audio instanceof File) || !extension || !audio.size || audio.size > 4_000_000) {
-        throw new ApiError(400, 'Use a supported audio recording under 4 MB.');
+      if (!(audio instanceof File) || !extension || !audio.size) {
+        throw new ApiError(400, 'Record a clip in a supported audio format.');
+      }
+      if (audio.size > 4_000_000) {
+        throw new ApiError(413, 'This recording could not be sent as one clip. Your recording is still here.');
       }
       const data = new FormData();
       data.set('file', new Blob([audio], { type: audio.type.split(';')[0] }), `recording.${extension}`);
@@ -77,14 +80,14 @@ export async function POST(request: Request) {
 
     const input = await request.json().catch(() => null) as { transcript?: unknown; action?: unknown; draft?: unknown; reviewed?: unknown } | null;
     const transcript = typeof input?.transcript === 'string' ? input.transcript.trim() : '';
-    if (!transcript || transcript.length > 12_000) {
-      throw new ApiError(400, 'Provide a transcript up to 12,000 characters.');
+    if (!transcript) {
+      throw new ApiError(400, 'Add consultation notes before continuing.');
     }
     const redactionContext = { knownNames: [patient.full_name, profile.name] };
     const { redacted, categories } = redactBeforeProvider(transcript, redactionContext);
     if (input?.action === 'save') {
       const reviewedDraft = typeof input.draft === 'string' ? input.draft.trim() : '';
-      if (input.reviewed !== true || !reviewedDraft || reviewedDraft.length > 12_000) {
+      if (input.reviewed !== true || !reviewedDraft) {
         throw new ApiError(400, 'Review the draft before saving it.');
       }
       const cleanDraft = redactBeforeProvider(reviewedDraft, redactionContext);

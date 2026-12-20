@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import { openAIKeyStorage, openAppSettings } from './app-settings';
 import { MicrophoneIcon } from './reviewed-consultation';
 
-const maxSeconds = 120;
 const formats = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'];
 const clock = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
 
@@ -37,7 +36,9 @@ function RecordingPlayback({ preview, seconds }: { preview: string; seconds: num
   </div>;
 }
 
-export default function ClinicalRecording({ patientId, role, onSaved }: { patientId: string; role: 'clinician' | 'staff'; onSaved: () => void }) {
+export type RecordingActivity = 'idle' | 'recording' | 'paused' | 'ready';
+
+export default function ClinicalRecording({ patientId, role, onSaved, onActivityChange }: { patientId: string; role: 'clinician' | 'staff'; onSaved: () => void; onActivityChange?: (activity: RecordingActivity) => void }) {
   const [state, setState] = useState<'idle' | 'starting' | 'recording' | 'paused' | 'review'>('idle');
   const [seconds, setSeconds] = useState(0);
   const [audio, setAudio] = useState<Blob | null>(null);
@@ -55,6 +56,9 @@ export default function ClinicalRecording({ patientId, role, onSaved }: { patien
   const stream = useRef<MediaStream | null>(null);
   const pending = useRef<AbortController | null>(null);
   const mounted = useRef(false);
+  useEffect(() => {
+    onActivityChange?.(state === 'review' ? 'ready' : state === 'starting' ? 'idle' : state);
+  }, [onActivityChange, state]);
 
   useEffect(() => {
     mounted.current = true;
@@ -69,13 +73,9 @@ export default function ClinicalRecording({ patientId, role, onSaved }: { patien
   }, [preview]);
   useEffect(() => {
     if (state !== 'recording') return;
-    if (seconds >= maxSeconds) {
-      if (recorder.current?.state === 'recording') recorder.current.stop();
-      return;
-    }
-    const timer = window.setTimeout(() => setSeconds(seconds + 1), 1000);
+    const timer = window.setInterval(() => setSeconds((elapsed) => elapsed + 1), 1000);
     return () => window.clearTimeout(timer);
-  }, [seconds, state]);
+  }, [state]);
 
   async function start() {
     setError('');
@@ -110,8 +110,8 @@ export default function ClinicalRecording({ patientId, role, onSaved }: { patien
         input.getTracks().forEach((track) => track.stop());
         if (!mounted.current || failed) return;
         const captured = new Blob(chunks, { type: recording.mimeType });
-        if (!captured.size || captured.size > 4_000_000) {
-          setError('Recording is empty or exceeds 4 MB. Try a shorter recording.');
+        if (!captured.size) {
+          setError('No audio was recorded. Check your microphone and try again.');
           setState('idle');
           return;
         }
@@ -160,7 +160,9 @@ export default function ClinicalRecording({ patientId, role, onSaved }: { patien
           headers: json ? { ...headers, 'Content-Type': 'application/json' } : headers,
           body, signal: controller.signal });
         const result = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(result.error ?? 'Voice processing failed.');
+        if (!response.ok) throw new Error(result.error ?? (response.status === 413
+          ? json ? 'These notes could not be sent together. Your text is still here.' : 'This recording could not be sent as one clip. Your recording is still here.'
+          : 'Voice processing failed.'));
         return result;
       }
       let notes = transcript;
@@ -186,7 +188,6 @@ export default function ClinicalRecording({ patientId, role, onSaved }: { patien
         setDraft('');
         if (mode === 'transcribe') return;
       }
-      if (notes.trim().length > 12_000) throw new Error('Shorten the combined notes to 12,000 characters before generating a draft.');
       setBusy(mode);
       const result = await request(JSON.stringify(mode === 'save'
         ? { transcript: notes, action: 'save', reviewed, draft }
@@ -212,7 +213,7 @@ export default function ClinicalRecording({ patientId, role, onSaved }: { patien
     <section className="recording-card" data-state={state}>
       <div className="recording-heading">
         <div className="recording-mic"><MicrophoneIcon /></div>
-        <div><h3>Voice recording</h3><span>{state === 'review' ? (transcribed ? 'Added to notes' : busy === 'transcribe' ? 'Transcribing…' : recordingError ? 'Needs attention' : 'Ready to send') : state === 'paused' ? 'Paused' : state === 'recording' ? 'Recording' : 'Up to 2 minutes'}</span></div>
+        <div><h3>Voice recording</h3>{state !== 'idle' && state !== 'starting' && <span>{state === 'review' ? (transcribed ? 'Added to notes' : busy === 'transcribe' ? 'Transcribing…' : recordingError ? 'Needs attention' : 'Ready to send') : state === 'paused' ? 'Paused' : 'Recording'}</span>}</div>
         <time>{clock(seconds)}</time>
       </div>
     {state === 'idle' && <button className="primary-button recording-start" disabled={Boolean(busy)} onClick={() => void start()}>Start recording</button>}
@@ -248,11 +249,10 @@ export default function ClinicalRecording({ patientId, role, onSaved }: { patien
     </section>
     <section className="recording-editor">
       <label htmlFor="voice-transcript">Consultation notes</label>
-      <textarea id="voice-transcript" rows={6} maxLength={12_000} value={transcript} disabled={Boolean(busy)}
+      <textarea id="voice-transcript" rows={6} value={transcript} disabled={Boolean(busy)}
         placeholder="Type or paste notes here"
         onChange={(event) => { setTranscript(event.target.value); setDraft(''); setCopyStatus(''); }} />
       <div className="recording-editor-actions">
-        <span>{transcript.length.toLocaleString('en-US')} / 12,000</span>
         <button className="primary-button" disabled={Boolean(busy) || (!transcript.trim() && !audio) || !['idle', 'review'].includes(state)} onClick={() => void process('draft')}>{busy === 'draft' ? 'Generating…' : 'Generate visit draft'}</button>
       </div>
       {busy === 'draft' && <span className="sr-only" role="status">Generating visit draft</span>}
@@ -262,7 +262,7 @@ export default function ClinicalRecording({ patientId, role, onSaved }: { patien
         try { await navigator.clipboard.writeText(draft); setCopyStatus('Copied'); }
         catch { setCopyStatus('Copy unavailable'); }
       }}>{copyStatus || 'Copy draft'}</button></div>
-      <textarea aria-label="Edit draft" rows={7} value={draft} maxLength={12_000} disabled={Boolean(busy) || saved} onChange={(event) => {
+      <textarea aria-label="Edit draft" rows={7} value={draft} disabled={Boolean(busy) || saved} onChange={(event) => {
         setDraft(event.target.value); setReviewed(false); setCopyStatus('');
       }} />
       {saved ? <p role="status">Saved to the internal timeline.</p> : <>
