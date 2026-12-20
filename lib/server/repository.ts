@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isPatientReleased } from '../domain/patient-release';
+import { presentDemoPatient } from '../domain/demo-presentation';
 import { ApiError, type AuthContext } from './auth';
 import { failClosedHighlights } from './provenance';
 
@@ -35,8 +36,8 @@ export async function getPatientWorkspace(context: AuthContext, patientId: strin
   const highlights = await failClosedHighlights(db, ensure(highlightsResult.data, highlightsResult.error), entries);
   return {
     identity: context.profile,
-    patient,
-    patients: ensure(patientsResult.data, patientsResult.error),
+    patient: presentDemoPatient(patient),
+    patients: ensure(patientsResult.data, patientsResult.error).map(presentDemoPatient),
     entries: context.profile.role === 'patient' ? entries.filter(isPatientReleased).map(withCurrentVersionOnly) : entries,
     comments: ensure(commentsResult.data, commentsResult.error),
     tasks: ensure(tasksResult.data, tasksResult.error),
@@ -57,7 +58,7 @@ export async function getPatientsDirectory(context: AuthContext) {
   const tasks = ensure(tasksResult.data, tasksResult.error);
   const highlights = (await listHighlights(db)).filter((item) => item.status !== 'dismissed');
   return patients.map((patient) => ({
-    ...patient,
+    ...presentDemoPatient(patient),
     active_priorities: highlights.filter((item) => item.patient_id === patient.id).length,
     next_follow_up: tasks.find((task) => task.patient_id === patient.id) ?? null,
   }));
