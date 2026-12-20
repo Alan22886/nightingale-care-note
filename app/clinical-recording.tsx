@@ -2,10 +2,40 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { openAIKeyStorage, openAppSettings } from './app-settings';
+import { MicrophoneIcon } from './reviewed-consultation';
 
 const maxSeconds = 120;
 const formats = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'];
 const clock = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+
+function RecordingPlayback({ preview, seconds }: { preview: string; seconds: number }) {
+  const player = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [position, setPosition] = useState(0);
+  const [duration, setDuration] = useState(seconds);
+  const [playbackError, setPlaybackError] = useState(false);
+  return <div className="recording-playback">
+    <audio ref={player} src={preview} preload="metadata" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
+      onEnded={() => setPlaying(false)} onError={() => setPlaybackError(true)}
+      onTimeUpdate={(event) => setPosition(event.currentTarget.currentTime)}
+      onDurationChange={(event) => { if (Number.isFinite(event.currentTarget.duration)) setDuration(event.currentTarget.duration); }} />
+    <button className="quiet-button recording-icon-button" aria-label={playing ? 'Pause playback' : 'Play recording'} onClick={() => {
+      const audio = player.current;
+      if (!audio) return;
+      if (audio.paused) void audio.play().catch(() => setPlaybackError(true));
+      else audio.pause();
+    }}>
+      <svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true">
+        {playing ? <path d="M5 4h3v12H5zm7 0h3v12h-3z"/> : <path d="M6 3.5v13L16 10z"/>}
+      </svg>
+    </button>
+    <input type="range" aria-label="Playback position" min={0} max={Math.max(0.1, duration, position)} step={0.1} value={position} onChange={(event) => {
+      if (player.current) player.current.currentTime = Number(event.target.value);
+    }} />
+    <span>{clock(Math.floor(position))} / {clock(Math.ceil(Math.max(duration, position)))}</span>
+    {playbackError && <small role="status">Playback unavailable. Try recording again.</small>}
+  </div>;
+}
 
 export default function ClinicalRecording({ patientId, role, onSaved }: { patientId: string; role: 'clinician' | 'staff'; onSaved: () => void }) {
   const [state, setState] = useState<'idle' | 'starting' | 'recording' | 'paused' | 'review'>('idle');
@@ -15,6 +45,7 @@ export default function ClinicalRecording({ patientId, role, onSaved }: { patien
   const [preview, setPreview] = useState('');
   const [busy, setBusy] = useState<'transcribe' | 'draft' | 'save' | null>(null);
   const [error, setError] = useState('');
+  const [recordingError, setRecordingError] = useState('');
   const [transcript, setTranscript] = useState('');
   const [draft, setDraft] = useState('');
   const [reviewed, setReviewed] = useState(false);
@@ -48,6 +79,7 @@ export default function ClinicalRecording({ patientId, role, onSaved }: { patien
 
   async function start() {
     setError('');
+    setRecordingError('');
     setState('starting');
     try {
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
@@ -110,38 +142,65 @@ export default function ClinicalRecording({ patientId, role, onSaved }: { patien
     }
     if (!apiKey && mode !== 'save') {
       openAppSettings();
-      setError('Add an API key to continue.');
+      if (mode === 'transcribe') setRecordingError('Add an API key in Settings, then send this clip again.');
+      else setError('Add an API key to continue.');
       return;
     }
     const controller = new AbortController();
     pending.current = controller;
     setBusy(mode);
     setError('');
+    if (mode === 'transcribe') setRecordingError('');
     setCopyStatus('');
     try {
       const headers: Record<string, string> = { 'x-patient-id': patientId };
       if (apiKey) headers['x-openai-api-key'] = apiKey;
-      let body: BodyInit;
-      if (mode === 'transcribe' && audio) {
+      async function request(body: BodyInit, json: boolean) {
+        const response = await fetch('/api/voice', { method: 'POST',
+          headers: json ? { ...headers, 'Content-Type': 'application/json' } : headers,
+          body, signal: controller.signal });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error ?? 'Voice processing failed.');
+        return result;
+      }
+      let notes = transcript;
+      if (audio && !transcribed && mode !== 'save') {
+        setBusy('transcribe');
+        setRecordingError('');
         const form = new FormData();
         form.set('audio', audio, 'recording');
-        body = form;
-      } else {
-        headers['Content-Type'] = 'application/json';
-        body = JSON.stringify(mode === 'save' ? { transcript, action: 'save', reviewed, draft } : { transcript });
-      }
-      const response = await fetch('/api/voice', { method: 'POST', headers, body, signal: controller.signal });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(result.error ?? 'Voice processing failed.');
-      if (mode === 'transcribe') {
-        setTranscript((notes) => [notes.trim(), result.transcript].filter(Boolean).join('\n\n').slice(0, 12_000));
+        try {
+          const result = await request(form, false);
+          notes = [notes.trim(), result.transcript].filter(Boolean).join('\n\n');
+        } catch (reason) {
+          if (!controller.signal.aborted) {
+            const message = (reason as Error).message;
+            setRecordingError(message === 'No speech was transcribed.'
+              ? 'No speech detected. Play the clip to check it, then record again or use your typed notes.'
+              : message);
+          }
+          return;
+        }
+        setTranscript(notes);
         setTranscribed(true);
         setDraft('');
+        if (mode === 'transcribe') return;
       }
-      else if (mode === 'save') { setSaved(true); onSaved(); }
+      if (notes.trim().length > 12_000) throw new Error('Shorten the combined notes to 12,000 characters before generating a draft.');
+      setBusy(mode);
+      const result = await request(JSON.stringify(mode === 'save'
+        ? { transcript: notes, action: 'save', reviewed, draft }
+        : { transcript: notes }), true);
+      if (mode === 'save') { setSaved(true); onSaved(); }
       else { setDraft(result.draft); setReviewed(false); setSaved(false); }
     } catch (reason) {
-      if (!controller.signal.aborted) setError((reason as Error).message);
+      if (!controller.signal.aborted) {
+        const message = (reason as Error).message;
+        if (mode === 'transcribe') setRecordingError(message === 'No speech was transcribed.'
+          ? 'No speech detected. Play the clip to check it, then record again or type your notes below.'
+          : message);
+        else setError(message);
+      }
     } finally {
       if (!controller.signal.aborted) setBusy(null);
     }
@@ -152,8 +211,8 @@ export default function ClinicalRecording({ patientId, role, onSaved }: { patien
     {error && <p className="recording-error" role="alert">{error}</p>}
     <section className="recording-card" data-state={state}>
       <div className="recording-heading">
-        <div className="recording-mic" aria-hidden="true"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.7"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11v1a6 6 0 0 0 12 0v-1M12 18v3m-3 0h6" strokeLinecap="round"/></svg></div>
-        <div><h3>Voice recording</h3><span>{state === 'review' ? (transcribed ? 'Transcript added to notes' : 'Ready to send') : state === 'paused' ? 'Paused' : state === 'recording' ? 'Recording' : 'Up to 2 minutes'}</span></div>
+        <div className="recording-mic"><MicrophoneIcon /></div>
+        <div><h3>Voice recording</h3><span>{state === 'review' ? (transcribed ? 'Added to notes' : busy === 'transcribe' ? 'Transcribing…' : recordingError ? 'Needs attention' : 'Ready to send') : state === 'paused' ? 'Paused' : state === 'recording' ? 'Recording' : 'Up to 2 minutes'}</span></div>
         <time>{clock(seconds)}</time>
       </div>
     {state === 'idle' && <button className="primary-button recording-start" disabled={Boolean(busy)} onClick={() => void start()}>Start recording</button>}
@@ -168,16 +227,21 @@ export default function ClinicalRecording({ patientId, role, onSaved }: { patien
       }}>Stop recording</button>
     </div>}
     {state === 'review' && <div className="capture-results">
-      {audio && preview && <audio controls src={preview} aria-label="Recording playback" />}
-      <div className="record-controls">
+      {audio && preview && <RecordingPlayback key={preview} preview={preview} seconds={seconds} />}
+      {recordingError && <p className="recording-inline-error" role="alert">{recordingError}</p>}
+      <div className="record-controls recording-clip-actions">
+        <button className="quiet-button" disabled={Boolean(busy)} onClick={() => {
+          setAudio(null); setPreview(''); setSeconds(0);
+          void start();
+        }}>Record again</button>
+        {!transcribed && transcript.trim() && <button className="quiet-button" disabled={Boolean(busy)} onClick={() => {
+          setAudio(null); setPreview(''); setSeconds(0); setRecordingError(''); setState('idle');
+        }}>Use notes only</button>}
         {!transcribed && <button className="primary-button recording-send" aria-label="Send recording" title="Send recording" disabled={Boolean(busy) || !audio} onClick={() => void process('transcribe')}>
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13" />
           </svg>
         </button>}
-        <button className="quiet-button" disabled={Boolean(busy)} onClick={() => {
-          setAudio(null); setPreview(''); setError(''); setSeconds(0); setState('idle');
-        }}>{transcribed ? 'Record another clip' : 'Discard recording'}</button>
       </div>
       {busy === 'transcribe' && <p className="recording-progress" role="status">Transcribing recording…</p>}
     </div>}
@@ -189,7 +253,7 @@ export default function ClinicalRecording({ patientId, role, onSaved }: { patien
         onChange={(event) => { setTranscript(event.target.value); setDraft(''); setCopyStatus(''); }} />
       <div className="recording-editor-actions">
         <span>{transcript.length.toLocaleString('en-US')} / 12,000</span>
-        <button className="primary-button" disabled={Boolean(busy) || !transcript.trim() || !['idle', 'review'].includes(state)} onClick={() => void process('draft')}>{busy === 'draft' ? 'Generating…' : 'Generate visit draft'}</button>
+        <button className="primary-button" disabled={Boolean(busy) || (!transcript.trim() && !audio) || !['idle', 'review'].includes(state)} onClick={() => void process('draft')}>{busy === 'draft' ? 'Generating…' : 'Generate visit draft'}</button>
       </div>
       {busy === 'draft' && <span className="sr-only" role="status">Generating visit draft</span>}
     </section>
@@ -203,7 +267,7 @@ export default function ClinicalRecording({ patientId, role, onSaved }: { patien
       }} />
       {saved ? <p role="status">Saved to the internal timeline.</p> : <>
         <label className="recording-review"><input type="checkbox" checked={reviewed} disabled={Boolean(busy)} onChange={(event) => setReviewed(event.target.checked)} /> I checked this draft against the consultation notes.</label>
-        <button className="primary-button" disabled={Boolean(busy) || !reviewed || !draft.trim() || !['idle', 'review'].includes(state)} onClick={() => void process('save')}>{busy === 'save' ? 'Saving…' : 'Save internal draft'}</button>
+        <button className="primary-button" disabled={Boolean(busy) || !reviewed || !draft.trim() || !['idle', 'review'].includes(state) || Boolean(audio && !transcribed)} onClick={() => void process('save')}>{busy === 'save' ? 'Saving…' : 'Save internal draft'}</button>
       </>}
     </section>}
   </div>;

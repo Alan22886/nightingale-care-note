@@ -4,7 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { useEffect, useMemo, useState } from 'react';
 import type { Role } from '../../lib/domain/models';
-import { IdentityAccessPanel, IdentityControl, orderPatients, SearchIcon } from '../identity-access';
+import { IdentityAccessPanel, orderPatients, SearchIcon } from '../identity-access';
 import AppSettings from '../app-settings';
 
 type Patient = {
@@ -38,7 +38,6 @@ export default function PatientsDirectory() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [accessOpen, setAccessOpen] = useState(false);
-  const [identityOpen, setIdentityOpen] = useState(false);
 
   async function load() {
     let response = await fetch('/api/patients', { cache: 'no-store' });
@@ -58,7 +57,6 @@ export default function PatientsDirectory() {
   }, []);
 
   async function switchRole(next: Role) {
-    setIdentityOpen(false);
     setAccessOpen(false);
     setPending(true);
     setError('');
@@ -82,9 +80,9 @@ export default function PatientsDirectory() {
 
   return <main className="directory-shell">
     <header className="topbar directory-topbar">
-      <Link className="brand" href="/patients"><Image className="brand-mark" src="/brand/mednote.svg" width={30} height={30} alt="" priority/><span>MedNote AI</span></Link>
+      <Link className="brand" href="/patients"><Image className="brand-mark" src="/brand/nightingale-mark.png" width={30} height={30} alt="" priority/><span>MedNote AI</span></Link>
       <nav className="topnav progressive-nav" aria-label="Primary"><span className="current" aria-current="page">Patients</span></nav>
-      <div className="topbar-tools"><IdentityControl role={role} pending={pending} open={identityOpen} onOpenChange={setIdentityOpen} onRoleChange={(next) => void switchRole(next)} onOpenAccess={() => { setIdentityOpen(false); setAccessOpen(true); }}/>{role === 'clinician' && <AppSettings />}</div>
+      <div className="topbar-tools"><AppSettings role={role} pending={pending} onRoleChange={(next) => void switchRole(next)} onAccess={() => setAccessOpen(true)} /></div>
     </header>
     <section className="directory-content">
       <div className="directory-heading"><div><span className="eyebrow">Lakeview Family Clinic</span><h1>Patients</h1><p>Open a longitudinal Care Note or find a patient by name, ID, or condition.</p></div><label className="patient-search"><span><SearchIcon/></span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search patients…" aria-label="Search patients"/></label></div>

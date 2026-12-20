@@ -1,12 +1,20 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import type { Role } from '../lib/domain/models';
+import { roleIdentities } from './identity-access';
 
 export const openAIKeyStorage = 'mednote.openai.api-key';
 const settingsEvent = 'mednote:open-settings';
 export function openAppSettings() { window.dispatchEvent(new Event(settingsEvent)); }
 
-export default function AppSettings() {
+export default function AppSettings({ role, pending, onRoleChange, onAccess, onRedaction }: {
+  role: Role;
+  pending: boolean;
+  onRoleChange: (role: Role) => void;
+  onAccess: () => void;
+  onRedaction?: () => void;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [key, setKey] = useState('');
   const [status, setStatus] = useState('');
@@ -28,7 +36,23 @@ export default function AppSettings() {
     </button>
     <dialog ref={dialog} className="app-settings-dialog" aria-labelledby="app-settings-title" onClose={() => setKey('')}>
       <header><h2 id="app-settings-title">Settings</h2><button className="quiet-button" onClick={() => dialog.current?.close()} aria-label="Close settings">×</button></header>
-      <form onSubmit={(event) => {
+      <section className="app-settings-section">
+        <h3>Viewing as</h3>
+        <div className="app-settings-roles">
+          {roleIdentities.map((identity) => <button key={identity.role} type="button" className="quiet-button" disabled={pending} aria-pressed={identity.role === role} onClick={() => {
+            dialog.current?.close();
+            if (identity.role !== role) onRoleChange(identity.role);
+          }}><strong>{identity.label}</strong><span>{identity.name}</span></button>)}
+        </div>
+      </section>
+      <section className="app-settings-section">
+        <h3>Demo tools</h3>
+        <div className="app-settings-actions">
+          <button className="quiet-button" onClick={() => { dialog.current?.close(); onAccess(); }}>Identity &amp; access</button>
+          {onRedaction && <button className="quiet-button" onClick={() => { dialog.current?.close(); onRedaction(); }}>PHI redaction</button>}
+        </div>
+      </section>
+      {role === 'clinician' && <form className="app-settings-section" onSubmit={(event) => {
         event.preventDefault();
         if (!/^sk-[A-Za-z0-9_-]{10,512}$/.test(key.trim())) return setStatus('Enter a valid OpenAI API key.');
         try {
@@ -47,7 +71,7 @@ export default function AppSettings() {
           }}>Remove key</button>
         </div>
         {status && <small role="status">{status}</small>}
-      </form>
+      </form>}
     </dialog>
   </>;
 }
