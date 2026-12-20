@@ -20,7 +20,7 @@ export type EntryVersion = { id: string; version: number; content: string; actor
 export type CareEntry = {
   id: string; type: string; label: string; author: string; authorRole: Role | 'system'; date: string; time: string;
   title: string; content: string; visibility: 'internal' | 'patient'; trust?: TrustState; ai?: boolean; decayTier?: 'full' | 'summary' | 'compressed';
-  versions: EntryVersion[]; supersededBy?: string;
+  versions: EntryVersion[]; supersededBy?: string; reviewedSource?: string;
 };
 export type AuditEvent = { id: string; actor: string; action: string; entityType: string; entityId: string; at: string; fromVersion?: number; toVersion?: number };
 export type SourceGroundedAssertion = { kind: AssertionKind; claim: string; sourceText: string; startOffset: number; endOffset: number; releaseState: AssertionReleaseState; reviewReason?: string };

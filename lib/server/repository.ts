@@ -34,11 +34,21 @@ export async function getPatientWorkspace(context: AuthContext, patientId: strin
   const patient = ensure(patientResult.data, patientResult.error, 'Patient not found or denied');
   const entries = ensure(entriesResult.data, entriesResult.error);
   const highlights = await failClosedHighlights(db, ensure(highlightsResult.data, highlightsResult.error), entries);
+  const scribeIds = entries.filter((entry) => entry.entry_type === 'ai_scribe_draft').map((entry) => entry.id);
+  const summaries = new Map<string, string>();
+  if (scribeIds.length && (context.profile.role === 'clinician' || context.profile.role === 'admin')) {
+    const { data } = await db.from('ai_scribed_notes').select('care_entry_id, structured_output')
+      .eq('patient_id', patientId).eq('provider', 'openai').in('care_entry_id', scribeIds);
+    for (const note of data ?? []) {
+      if (typeof note.structured_output?.summary === 'string') summaries.set(note.care_entry_id, note.structured_output.summary);
+    }
+  }
   return {
     identity: context.profile,
     patient: presentDemoPatient(patient),
     patients: ensure(patientsResult.data, patientsResult.error).map(presentDemoPatient),
-    entries: context.profile.role === 'patient' ? entries.filter(isPatientReleased).map(withCurrentVersionOnly) : entries,
+    entries: context.profile.role === 'patient' ? entries.filter(isPatientReleased).map(withCurrentVersionOnly)
+      : entries.map((entry) => summaries.has(entry.id) ? { ...entry, reviewed_summary: summaries.get(entry.id) } : entry),
     comments: ensure(commentsResult.data, commentsResult.error),
     tasks: ensure(tasksResult.data, tasksResult.error),
     highlights,

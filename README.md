@@ -50,9 +50,11 @@ The family-profile flow is a clearly labelled synthetic consent prototype. It is
 
 In the clinician workspace, open **Record consult** to start, pause, resume, or stop a microphone recording. Use HTTPS or localhost and grant microphone permission. Recordings are limited to two minutes and 4 MB. You can play back or discard the clip locally.
 
-The send icon sends the clip to OpenAI and fills the editable **Consultation notes** field. You can also type or paste notes directly. Select **Generate visit draft** to prepare a draft from either input. Selected identifiers are redacted from the text before the draft request. Audio is sent as recorded. The app keeps the draft in the drawer for review and makes no database write.
+The send icon transcribes the recording with `gpt-transcribe` and appends it to **Consultation notes**. You can also type or paste notes directly. **Generate visit draft** uses `gpt-6.1-terra` by default. The prompt separates patient-reported history, observations, and agreed follow-up, while preserving doses, dates, denials, and uncertainty. Selected identifiers are redacted before draft generation. Audio is sent as recorded.
 
-Add or remove your OpenAI API key under **Record consult → Settings**. The key is saved in the current browser and sent through the app's server for each OpenAI request. API billing uses your OpenAI account. Clinical use requires an access-controlled deployment and organizational review of recording consent, patient data handling, and vendor agreements. Patient View continues to show a synthetic capture walkthrough.
+Review and edit the generated draft, check it against the source, and select **Save internal draft**. This saves the redacted source, reviewed text, and audit metadata to the current patient's internal timeline. It creates no priority highlights or patient-visible release.
+
+Add or remove your OpenAI API key under the **Settings** gear in the main header. The key is saved in the current browser and sent through the app's server for each OpenAI request. Clinical use requires an access-controlled deployment and organizational review of recording consent, patient data handling, and vendor agreements. Patient View continues to show a synthetic capture walkthrough.
 
 ## Architecture
 

@@ -1,6 +1,89 @@
-.clinical-recording .capture-results {
-  width: 100%;
-  text-align: left;
+.clinical-recording {
+  display: grid;
+  gap: 16px;
+}
+
+.recording-card,
+.recording-editor,
+.recording-draft {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: clamp(14px, 3vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.recording-card {
+  background: #f1f6fb;
+}
+
+.recording-heading,
+.recording-editor-actions,
+.recording-draft > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.recording-heading h3,
+.recording-draft h3 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.recording-heading span,
+.recording-editor-actions span {
+  color: #526278;
+  font-size: 13px;
+}
+
+.recording-heading time {
+  margin-left: auto;
+  font-size: clamp(24px, 6vw, 32px);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.recording-mic {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 12px;
+  color: #17496a;
+  background: #dfebf7;
+}
+.recording-card[data-state="recording"] .recording-mic {
+  color: #9e2821;
+  background: #ffdfda;
+}
+.recording-card[data-state="paused"] .recording-mic {
+  color: #83531a;
+  background: #fff1cc;
+}
+
+.recording-card:has(.record-controls [aria-label="Send recording"]) .record-controls {
+  justify-content: flex-start;
+}
+
+.recording-start { justify-self: start; }
+.recording-send { min-width: 44px; min-height: 44px; }
+.recording-card .record-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.recording-editor label { font-size: 15px; font-weight: 650; }
+.recording-editor-actions, .recording-draft > div { justify-content: space-between; flex-wrap: wrap; }
+.recording-draft { border-left: 4px solid #29716c; }
+.recording-draft p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.recording-error { margin: 0; padding: 11px 13px; border-radius: 8px; color: #8b221b; background: #fff0ed; }
+.recording-progress { margin: 0; font-size: 14px; }
+
+.clinical-recording :is(input, textarea, button, summary):focus-visible {
+  outline: 2px solid #286b9f;
+  outline-offset: 3px;
 }
 
 .clinical-recording textarea,
@@ -26,6 +109,48 @@
   margin-top: 10px;
 }
 
-.clinical-recording .draft-summary {
-  overflow-wrap: anywhere;
+.recording-review {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.recording-review input { width: 17px; height: 17px; accent-color: var(--brand); }
+.app-settings-trigger {
+  display: grid;
+  flex: 0 0 36px;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
+.app-settings-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(440px, calc(100% - 32px));
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  color: var(--ink);
+  background: #fff;
+  box-shadow: 0 20px 60px #122b4e35;
+}
+.app-settings-dialog::backdrop { background: #10233f66; }
+.app-settings-dialog header, .app-settings-actions { display: flex; align-items: center; gap: 8px; }
+.app-settings-dialog header { justify-content: space-between; margin-bottom: 12px; }
+.app-settings-dialog h2 { margin: 0; font-size: 20px; }
+.app-settings-dialog form { display: grid; gap: 9px; }
+.app-settings-dialog input { min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+.reviewed-timeline-note p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.reviewed-timeline-note summary { cursor: pointer; color: var(--brand); font-size: 13px; }
+
+@media (max-width: 420px) {
+  .recording-editor-actions .primary-button { width: 100%; }
 }
