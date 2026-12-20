@@ -33,3 +33,13 @@ test('retains ordinary capitalized clinical phrases to avoid broad false positiv
   const result = redactBeforeProvider(raw, context);
   assert.equal(result.redacted, raw);
 });
+
+test('redacts North American demo identifiers without losing clinical values', () => {
+  const input = 'Emily Carter · SSN: 900-00-0000 · +1 (202) 555-0148 · DOB: 04/12/1972 · 18 Lakeview Avenue. HbA1c 7.3%.';
+  const { redacted, categories } = redactBeforeProvider(input);
+  for (const value of ['Emily Carter', '900-00-0000', '555-0148', '04/12/1972', '18 Lakeview Avenue']) {
+    assert.ok(!redacted.includes(value));
+  }
+  assert.ok(redacted.includes('HbA1c 7.3%'));
+  assert.deepEqual(new Set(categories), new Set(['NAME', 'ID', 'PHONE', 'DOB', 'ADDRESS']));
+});

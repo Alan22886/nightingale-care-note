@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 64" text-anchor="middle" font-family="system-ui,sans-serif" font-size="23" font-weight="650">
+  <g><rect width="64" height="64" fill="#dbeafb"/><text x="32" y="40" fill="#17496a">EC</text></g>
+  <g transform="translate(64)"><rect width="64" height="64" fill="#efe6fa"/><text x="32" y="40" fill="#68438c">JB</text></g>
+  <g transform="translate(128)"><rect width="64" height="64" fill="#fde9d9"/><text x="32" y="40" fill="#8b4829">IR</text></g>
+  <g transform="translate(192)"><rect width="64" height="64" fill="#def0e6"/><text x="32" y="40" fill="#285e45">NB</text></g>
+  <g transform="translate(256)"><rect width="64" height="64" fill="#f7dfeb"/><text x="32" y="40" fill="#85365c">AJ</text></g>
+</svg>

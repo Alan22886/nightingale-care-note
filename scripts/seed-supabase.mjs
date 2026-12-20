@@ -116,24 +116,24 @@ const users = {
 };
 
 await upsert('clinics', [
-  { id: ids.clinicA, name: 'Harbour Family Clinic' },
+  { id: ids.clinicA, name: 'Lakeview Family Clinic' },
   { id: ids.clinicB, name: 'Eastside Medical Clinic' },
 ]);
 
 await upsert('patients', [
-  { id: ids.sarah, clinic_id: ids.clinicA, external_id: 'ST-2048', full_name: 'Sarah Tan', date_of_birth: '1972-04-12', summary: 'Diabetes and hypertension review', conditions: ['Type 2 diabetes', 'Hypertension'] },
-  { id: ids.jason, clinic_id: ids.clinicA, external_id: 'JL-1842', full_name: 'Jason Lee', date_of_birth: '1985-11-08', summary: 'Routine follow-up', conditions: ['Asthma'] },
-  { id: ids.mei, clinic_id: ids.clinicA, external_id: 'MN-2310', full_name: 'Mei Nordin', date_of_birth: '1968-02-19', summary: 'Medication review', conditions: ['Hyperlipidaemia'] },
-  { id: ids.daniel, clinic_id: ids.clinicA, external_id: 'DK-0974', full_name: 'Daniel Koh', date_of_birth: '1991-07-03', summary: 'Follow-up', conditions: ['Migraine'] },
-  { id: ids.farah, clinic_id: ids.clinicA, external_id: 'FA-3401', full_name: 'Farah Aziz', date_of_birth: '1978-09-27', summary: 'Annual review', conditions: ['Hypertension'] },
-  { id: ids.clinicBPatient, clinic_id: ids.clinicB, external_id: 'EW-1001', full_name: 'Eleanor Wong', date_of_birth: '1980-01-16', summary: 'Clinic B isolation fixture', conditions: ['Type 2 diabetes'] },
+  { id: ids.sarah, clinic_id: ids.clinicA, external_id: 'EC-2048', full_name: 'Emily Carter', date_of_birth: '1972-04-12', summary: 'Diabetes and hypertension review', conditions: ['Type 2 diabetes', 'Hypertension'] },
+  { id: ids.jason, clinic_id: ids.clinicA, external_id: 'JB-1842', full_name: 'Jordan Brooks', date_of_birth: '1985-11-08', summary: 'Routine follow-up', conditions: ['Asthma'] },
+  { id: ids.mei, clinic_id: ids.clinicA, external_id: 'IR-2310', full_name: 'Isabel Rivera', date_of_birth: '1968-02-19', summary: 'Medication review', conditions: ['Hyperlipidemia'] },
+  { id: ids.daniel, clinic_id: ids.clinicA, external_id: 'NB-0974', full_name: 'Noah Bennett', date_of_birth: '1991-07-03', summary: 'Follow-up', conditions: ['Migraine'] },
+  { id: ids.farah, clinic_id: ids.clinicA, external_id: 'AJ-3401', full_name: 'Amina Johnson', date_of_birth: '1978-09-27', summary: 'Annual review', conditions: ['Hypertension'] },
+  { id: ids.clinicBPatient, clinic_id: ids.clinicB, external_id: 'GN-1001', full_name: 'Grace Nguyen', date_of_birth: '1980-01-16', summary: 'Clinic B isolation fixture', conditions: ['Type 2 diabetes'] },
   { id: ids.qaPatient, clinic_id: ids.clinicA, external_id: 'QA-0001', full_name: 'Automated Test Patient', date_of_birth: '1990-01-01', summary: 'Isolated persistence fixture', conditions: ['Test fixture — not for display'] },
 ]);
 
 await upsert('profiles', [
-  { id: users.patient, clinic_id: ids.clinicA, patient_id: ids.sarah, full_name: 'Sarah Tan', role: 'patient' },
-  { id: users.staff, clinic_id: ids.clinicA, patient_id: null, full_name: 'Nurse Alice Wong', role: 'staff' },
-  { id: users.clinician, clinic_id: ids.clinicA, patient_id: null, full_name: 'Dr Marcus Lim', role: 'clinician' },
+  { id: users.patient, clinic_id: ids.clinicA, patient_id: ids.sarah, full_name: 'Emily Carter', role: 'patient' },
+  { id: users.staff, clinic_id: ids.clinicA, patient_id: null, full_name: 'Nurse Olivia Reed', role: 'staff' },
+  { id: users.clinician, clinic_id: ids.clinicA, patient_id: null, full_name: 'Dr Ethan Morgan', role: 'clinician' },
   { id: users.admin, clinic_id: ids.clinicA, patient_id: null, full_name: 'Clinic Admin', role: 'admin' },
   { id: users.clinicBClinician, clinic_id: ids.clinicB, patient_id: null, full_name: 'Dr Priya Nair', role: 'clinician' },
   { id: users.qaPatient, clinic_id: ids.clinicA, patient_id: ids.qaPatient, full_name: 'Automated Test Patient', role: 'patient' },
@@ -142,10 +142,10 @@ await upsert('profiles', [
 const content = {
   apr15: 'HbA1c baseline 7.1%. Hypertension controlled. No dizziness or medication tolerance concerns reported.',
   feb06: 'HbA1c measured at 7.3%. Blood pressure stable. Continue current medication and reinforce meal planning.',
-  aug13: 'Renal function laboratory follow-up remains pending. Open for 12 days and assigned to Nurse Alice.',
+  aug13: 'Renal function laboratory follow-up remains pending. Open for 12 days and assigned to Nurse Olivia.',
   aug23: 'Patient reports episodes of dizziness since the medication adjustment last week. She believes she stopped metformin after the change.',
   aug24v1: 'HbA1c has increased from 7.1% to 8.3%. Treatment plan: continue metformin 500 mg twice daily pending review.',
-  aug24v2: 'HbA1c has increased from 7.1% to 8.3%. Sarah clarified she has continued metformin 500 mg twice daily; the earlier AI statement was incomplete.',
+  aug24v2: 'HbA1c has increased from 7.1% to 8.3%. Emily clarified she has continued metformin 500 mg twice daily; the earlier AI statement was incomplete.',
 };
 
 await insertImmutable('care_entries', [
@@ -181,7 +181,7 @@ const miniStories = [
   {
     patientId: ids.mei,
     entries: [
-      { title: 'Lipid therapy review', content: 'LDL cholesterol remains above the agreed target. Mei reports muscle aches after restarting atorvastatin.', type: 'doctor_consult', role: 'clinician', visibility: 'patient', trust: 'Clinician Confirmed', at: '2026-08-18T05:40:00Z' },
+      { title: 'Lipid therapy review', content: 'LDL cholesterol remains above the agreed target. Isabel reports muscle aches after restarting atorvastatin.', type: 'doctor_consult', role: 'clinician', visibility: 'patient', trust: 'Clinician Confirmed', at: '2026-08-18T05:40:00Z' },
       { title: 'Medication tolerance check', content: 'Muscle symptoms are unchanged but remain mild. Medication review is scheduled before any dose adjustment.', type: 'nurse_followup', role: 'staff', visibility: 'patient', trust: null, at: '2026-08-24T01:45:00Z' },
     ],
     highlights: [
@@ -194,7 +194,7 @@ const miniStories = [
     patientId: ids.daniel,
     entries: [
       { title: 'Migraine pattern review', content: 'Headache frequency has improved from six to three days monthly. No new neurological warning symptoms reported.', type: 'doctor_consult', role: 'clinician', visibility: 'patient', trust: 'Clinician Confirmed', at: '2026-08-19T07:15:00Z' },
-      { title: 'Trigger diary follow-up', content: 'Sleep disruption remains the most consistent trigger. Daniel will continue the diary until the next review.', type: 'nurse_followup', role: 'staff', visibility: 'patient', trust: null, at: '2026-08-26T00:30:00Z' },
+      { title: 'Trigger diary follow-up', content: 'Sleep disruption remains the most consistent trigger. Noah will continue the diary until the next review.', type: 'nurse_followup', role: 'staff', visibility: 'patient', trust: null, at: '2026-08-26T00:30:00Z' },
     ],
     highlights: [
       { title: 'Migraine frequency improving', detail: 'Six → three days per month', category: 'new_symptom', severity: 'Follow-up', trust: 'Clinician Confirmed', entry: 0, excerpt: 'Headache frequency has improved from six to three days monthly' },
@@ -312,7 +312,7 @@ await upsert('ai_scribed_notes', [
 await upsert('highlights', [
   { id: ids.hba, clinic_id: ids.clinicA, patient_id: ids.sarah, category: 'lab_abnormality', title: 'HbA1c worsening', detail: '7.1% → 8.3% since previous review', severity: 'Attention', trust_state: 'Clinician Confirmed', status: 'suggested', pinned: false, score_components: { risk: .7, unresolved: .2, recency: .85, clinicalChange: 1, conflict: 0, confirmation: 1 }, occurred_at: '2026-08-24T08:18:00Z' },
   { id: ids.dizziness, clinic_id: ids.clinicA, patient_id: ids.sarah, category: 'new_symptom', title: 'Dizziness following medication change', detail: 'Reported by patient 2 days ago', severity: 'Attention', trust_state: 'AI Suggested', status: 'suggested', pinned: false, score_components: { risk: .7, unresolved: .7, recency: 1, clinicalChange: 1, conflict: .4, confirmation: 0 }, occurred_at: '2026-08-23T12:04:00Z' },
-  { id: ids.renal, clinic_id: ids.clinicA, patient_id: ids.sarah, category: 'unresolved_task', title: 'Renal function test still pending', detail: 'Open for 12 days · Assigned to Nurse Alice', severity: 'Follow-up', trust_state: 'Clinician Confirmed', status: 'suggested', pinned: false, score_components: { risk: .45, unresolved: 1, recency: .6, clinicalChange: .5, conflict: 0, confirmation: 1 }, occurred_at: '2026-08-13T03:20:00Z' },
+  { id: ids.renal, clinic_id: ids.clinicA, patient_id: ids.sarah, category: 'unresolved_task', title: 'Renal function test still pending', detail: 'Open for 12 days · Assigned to Nurse Olivia', severity: 'Follow-up', trust_state: 'Clinician Confirmed', status: 'suggested', pinned: false, score_components: { risk: .45, unresolved: 1, recency: .6, clinicalChange: .5, conflict: 0, confirmation: 1 }, occurred_at: '2026-08-13T03:20:00Z' },
   { id: ids.medication, clinic_id: ids.clinicA, patient_id: ids.sarah, category: 'medication_change', title: 'Medication record corrected', detail: 'Clinician clarified metformin was not stopped', severity: 'Follow-up', trust_state: 'Clinician Confirmed', status: 'dismissed', pinned: false, score_components: { risk: .45, unresolved: 0, recency: .85, clinicalChange: .8, conflict: 1, confirmation: 1 }, occurred_at: '2026-08-24T08:18:00Z' },
 ]);
 
@@ -320,7 +320,7 @@ await upsert('provenance_spans', [
   { id: '41000000-0000-4000-8000-000000000001', highlight_id: ids.hba, source_entry_id: ids.aug24, source_version_id: ids.aug24v2, ...span(content.aug24v2, 'HbA1c has increased from 7.1% to 8.3%') },
   { id: '41000000-0000-4000-8000-000000000002', highlight_id: ids.dizziness, source_entry_id: ids.aug23, source_version_id: ids.aug23v1, ...span(content.aug23, 'dizziness since the medication adjustment last week') },
   { id: '41000000-0000-4000-8000-000000000003', highlight_id: ids.renal, source_entry_id: ids.aug13, source_version_id: ids.aug13v1, ...span(content.aug13, 'Renal function laboratory follow-up remains pending.') },
-  { id: '41000000-0000-4000-8000-000000000004', highlight_id: ids.medication, source_entry_id: ids.aug24, source_version_id: ids.aug24v2, ...span(content.aug24v2, 'Sarah clarified she has continued metformin 500 mg twice daily; the earlier AI statement was incomplete') },
+  { id: '41000000-0000-4000-8000-000000000004', highlight_id: ids.medication, source_entry_id: ids.aug24, source_version_id: ids.aug24v2, ...span(content.aug24v2, 'Emily clarified she has continued metformin 500 mg twice daily; the earlier AI statement was incomplete') },
 ]);
 
 await upsert('comments', [

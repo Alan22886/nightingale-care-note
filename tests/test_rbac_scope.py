@@ -11,7 +11,7 @@ def test_clinician_cannot_edit_staff_note():
 def test_patient_cannot_retrieve_internal_comments_or_raw_ai():
     c=Client().role('patient'); assert c.request('/api/security?resource=internal-comments')[0]==403; assert c.request('/api/security?resource=raw-ai')[0]==403
     status,workspace=c.request('/api/workspace?patientId=20000000-0000-4000-8000-000000000004'); assert status==200
-    assert workspace['patient']['full_name']=='Sarah Tan'
+    assert workspace['patient']['full_name']=='Emily Carter'
     assert len(workspace['patients'])==1
     assert not workspace['comments'] and not workspace['highlights']
     assert all(not entry['entry_type'].startswith('ai_') and len(entry['entry_versions'])==1 for entry in workspace['entries'])

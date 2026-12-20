@@ -1,0 +1,31 @@
+.clinical-recording .capture-results {
+  width: 100%;
+  text-align: left;
+}
+
+.clinical-recording textarea,
+.clinical-recording input[type="password"] {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+}
+
+.clinical-recording textarea {
+  resize: vertical;
+}
+
+.clinical-recording audio {
+  width: 100%;
+}
+
+.clinical-recording .capture-options .record-controls {
+  margin-top: 10px;
+}
+
+.clinical-recording .draft-summary {
+  overflow-wrap: anywhere;
+}

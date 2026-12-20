@@ -18,19 +18,11 @@ type Patient = {
 };
 
 const portraitIndex: Record<string, number> = {
-  'Sarah Tan': 0,
-  'Jason Lee': 1,
-  'Mei Nordin': 2,
-  'Daniel Koh': 3,
-  'Farah Aziz': 4,
-};
-
-const portraitPosition: Record<string, string> = {
-  'Sarah Tan': '36%',
-  'Jason Lee': '34%',
-  'Mei Nordin': '35%',
-  'Daniel Koh': '34%',
-  'Farah Aziz': '36%',
+  'Emily Carter': 0,
+  'Jordan Brooks': 1,
+  'Isabel Rivera': 2,
+  'Noah Bennett': 3,
+  'Amina Johnson': 4,
 };
 
 function age(date: string) {
@@ -89,17 +81,17 @@ export default function PatientsDirectory() {
 
   return <main className="directory-shell">
     <header className="topbar directory-topbar">
-      <Link className="brand" href="/patients"><Image className="brand-mark" src="/brand/nightingale-mark.png" width={30} height={30} alt="" priority/><span>Nightingale</span></Link>
+      <Link className="brand" href="/patients"><Image className="brand-mark" src="/brand/mednote.svg" width={30} height={30} alt="" priority/><span>MedNote AI</span></Link>
       <nav className="topnav progressive-nav" aria-label="Primary"><span className="current" aria-current="page">Patients</span></nav>
       <IdentityControl role={role} pending={pending} open={identityOpen} onOpenChange={setIdentityOpen} onRoleChange={(next) => void switchRole(next)} onOpenAccess={() => { setIdentityOpen(false); setAccessOpen(true); }}/>
     </header>
     <section className="directory-content">
-      <div className="directory-heading"><div><span className="eyebrow">Harbour Family Clinic</span><h1>Patients</h1><p>Open a longitudinal Care Note or find a patient by name, ID, or condition.</p></div><label className="patient-search"><span><SearchIcon/></span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search patients…" aria-label="Search patients"/></label></div>
+      <div className="directory-heading"><div><span className="eyebrow">Lakeview Family Clinic</span><h1>Patients</h1><p>Open a longitudinal Care Note or find a patient by name, ID, or condition.</p></div><label className="patient-search"><span><SearchIcon/></span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search patients…" aria-label="Search patients"/></label></div>
       {error && <p className="inline-error">{error}</p>}
       <div className={`directory-grid ${pending ? 'is-pending' : ''}`} aria-busy={loading || pending}>
         {loading && Array.from({ length: 5 }, (_, index) => <div className="patient-directory-card directory-skeleton" key={index} aria-hidden="true"><span className="skeleton skeleton-avatar"/><span><span className="skeleton skeleton-title"/><span className="skeleton skeleton-line"/><span className="skeleton skeleton-line short"/></span></div>)}
         {visible.map((patient) => <Link className="patient-directory-card" href={`/patients/${patient.id}`} key={patient.id}>
-          <span className="portrait portrait-lg" style={{ '--portrait-index': portraitIndex[patient.full_name] ?? 0, '--portrait-y': portraitPosition[patient.full_name] ?? '35%' } as React.CSSProperties} role="img" aria-label={`${patient.full_name}, synthetic portrait`}/>
+          <span className="portrait portrait-lg" style={{ '--portrait-index': portraitIndex[patient.full_name] ?? 0 } as React.CSSProperties} role="img" aria-label={`${patient.full_name}, synthetic portrait`}/>
           <span className="directory-card-copy"><span className="directory-name-row"><strong>{patient.full_name}</strong><small>{patient.external_id}</small></span><span className="patient-demographic">{age(patient.date_of_birth)} years · {patient.summary}</span><span className="condition-list">{patient.conditions.map((condition) => <em key={condition}>{condition}</em>)}</span><span className="follow-up-line">{patient.next_follow_up ? `${patient.next_follow_up.status} · ${patient.next_follow_up.title}` : 'No open follow-up'}</span></span>
           <span className="priority-count"><b>{patient.active_priorities}</b><small>active {patient.active_priorities === 1 ? 'priority' : 'priorities'}</small></span>
         </Link>)}

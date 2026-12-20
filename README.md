@@ -1,20 +1,18 @@
-# Nightingale Care Note
+# MedNote AI
 
 **A shared longitudinal care note that helps clinicians understand what matters now in under 10 seconds - without hiding where AI-derived information came from.**
 
-- **Live demo:** <https://nightingale-care-note.vercel.app>
-- **Demo video:** <https://youtu.be/pesI9CGg5-k>
-- **Technical brief:** [Markdown](docs/TECHNICAL_BRIEF.md) · [Print-ready PDF](output/pdf/TECHNICAL_BRIEF.pdf)
+- **Original Nightingale release:** [Live demo](https://nightingale-care-note.vercel.app) · [Demo video](https://youtu.be/pesI9CGg5-k) · [Technical brief](docs/TECHNICAL_BRIEF.md)
 
-All people, records, identifiers, and clinical stories in this prototype are synthetic.
+MedNote AI is the North American English edition. The demo uses fictional names, initial-based avatars, and North American contact formats. All cases and records are synthetic.
 
-## Why Nightingale
+## Why MedNote AI
 
-The problem is not a lack of patient information; it is the time and cognitive cost of determining what matters now. Nightingale reduces a fragmented record to three current priorities while keeping reduction reversible, prioritization explainable, and clinician judgment authoritative.
+MedNote AI surfaces three current priorities from a fragmented record. Clinicians can see the source for each item and review or dismiss ordinary suggestions.
 
 ## 10-second Glance
 
-Sarah Tan's clinician view surfaces exactly three priorities: dizziness after a medication change, worsening HbA1c, and a pending renal-function follow-up. Deterministic components cover risk, unresolved action, recency, clinical change, conflict, and confirmation. A bounded clinic multiplier may reorder ordinary workflow attention, but a deterministic safety floor remains first and cannot be dismissed.
+Emily Carter's clinician view surfaces exactly three priorities: dizziness after a medication change, worsening HbA1c, and a pending renal-function follow-up. Deterministic components cover risk, unresolved action, recency, clinical change, conflict, and confirmation. A bounded clinic multiplier may reorder ordinary workflow attention, but a deterministic safety floor remains first and cannot be dismissed.
 
 **Learning adapts workflow ordering, never clinical truth or deterministic safety risk.**
 
@@ -48,11 +46,13 @@ Patient View is a separate, plain-language experience centered on identity, what
 
 The family-profile flow is a clearly labelled synthetic consent prototype. It is not delegated hospital-account federation.
 
-## Voice Capture prototype
+## Consultation recording
 
-The clinical and patient capture surfaces demonstrate ready, recording, paused, processing, and review states with patient-specific synthetic fixtures. Clinician completion can feed synthetic text into the real `/api/scribe` safety pipeline and creates only an internal draft against hidden `QA-0001`.
+In the clinician workspace, open **Record consult** to start, pause, resume, or stop a microphone recording. Use HTTPS or localhost and grant microphone permission. Recordings are limited to two minutes and 4 MB. You can play back or discard the clip locally.
 
-There is **no microphone access, audio upload, speech-to-text, diarization, live LLM transcription, or production ambient listening**. The UI demonstrates the intended workflow, not a live audio system.
+The send icon sends the clip to OpenAI and fills the editable **Consultation notes** field. You can also type or paste notes directly. Select **Generate visit draft** to prepare a draft from either input. Selected identifiers are redacted from the text before the draft request. Audio is sent as recorded. The app keeps the draft in the drawer for review and makes no database write.
+
+Add or remove your OpenAI API key under **Record consult → Settings**. The key is saved in the current browser and sent through the app's server for each OpenAI request. API billing uses your OpenAI account. Clinical use requires an access-controlled deployment and organizational review of recording consent, patient data handling, and vendor agreements. Patient View continues to show a synthetic capture walkthrough.
 
 ## Architecture
 
@@ -70,7 +70,7 @@ The active relational model covers clinics, profiles, patients, care entries, im
 
 `POST /api/scribe` authenticates the caller, permits only an authorized clinician in the patient clinic, redacts before provider processing, validates and grounds assertions, detects supported conflicts, applies the safety floor, abstains when necessary, and persists only an internal or review-required draft with provenance and audit metadata.
 
-The default and only implemented provider is `deterministic-clinical-v2`. No external LLM or OpenAI key is used. This makes the evaluated safety path reproducible and demo-safe.
+`/api/scribe` uses the `deterministic-clinical-v2` provider. The optional recording path uses a separate endpoint, `/api/voice`, and its generated drafts require manual review.
 
 ## Security and RLS
 
@@ -94,20 +94,20 @@ The required warm-path target is P95 ≤ 300 ms.
 npm run lint
 npm run typecheck
 npm run test:safety
-NIGHTINGALE_BASE_URL=https://nightingale-care-note.vercel.app npm run test:micro
+NIGHTINGALE_BASE_URL=http://localhost:3000 npm run test:micro
 npx next build --webpack
-NIGHTINGALE_BASE_URL=https://nightingale-care-note.vercel.app npm run benchmark:glance
+NIGHTINGALE_BASE_URL=http://localhost:3000 npm run benchmark:glance
 ```
 
-Validation results: npm audit 0 vulnerabilities, focused safety 23/23, live Supabase/RLS/persistence suite 17/17, and a successful production webpack build. The challenge-named Python tests are retained exactly in `tests/`.
+The benchmark and live validation figures above are from the original Nightingale release. Run the integration tests against a dedicated MedNote demo database.
 
 ## Demo accounts and role switching
 
-Use **Viewing as** to switch among Dr Marcus Lim (Clinician), Nurse Alice Wong (Staff), Sarah Tan (Patient), and Clinic Admin. Each switch performs a server-side Supabase Auth session exchange. No credentials are shown to the evaluator.
+Use **Viewing as** to switch among Dr. Ethan Morgan (Clinician), Nurse Olivia Reed (Staff), Emily Carter (Patient), and Clinic Admin. Each switch performs a server-side Supabase Auth session exchange.
 
 ## Local development
 
-Requirements: Node 22.13+, Python 3.11+, and a Supabase project.
+Requirements: Node 22.13+, Python 3.11+, and a fresh Supabase demo project. Run migrations and seed the MedNote cases on that project. Existing Nightingale entry versions are immutable and will retain their original text if reused.
 
 ```bash
 npm ci
@@ -130,8 +130,8 @@ python3 -m venv .venv
 
 ## Known limitations
 
-- Deterministic provider, not a live production LLM; extraction and conflict coverage are intentionally narrow.
-- Synthetic Voice Capture only; no real audio, STT, diarization, or ambient listening.
+- The deterministic scribe pipeline supports a limited set of extraction and conflict checks.
+- Clinical recording supports short, manually initiated microphone clips. It transcribes after recording and does not assign speaker labels. The patient capture walkthrough uses sample text.
 - No EHR/FHIR integration or real patient data.
 - Family connection is a session-only consent/federation prototype.
 - Entry-level comments work; Reply creates a mention-prefilled follow-up rather than a nested parent/child thread.
